@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔢 NUMBER 1024</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap');
+
+  /* ===== デフォルト: 明るいライトテーマ ===== */
+  :root {
+    --bg: #f0f4ff;
+    --bg2: #e4eaf8;
+    --panel: rgba(255,255,255,.75);
+    --border: rgba(100,120,200,.2);
+    --accent: #5046e5;
+    --accent2: #0099cc;
+    --text: #1a1a3a;
+    --text-dim: #7880aa;
+    --glow: 0 2px 12px rgba(80,70,229,.25);
+    --canvas-bg1: #eef1fc;
+    --canvas-bg2: #dde4f8;
+    --wall-color: rgba(80,100,200,.18);
+    --ceiling-color: rgba(80,100,220,.4);
+  }
+  .theme-sunset {
+    --bg: #fff5ee;
+    --bg2: #fde8d8;
+    --panel: rgba(255,255,255,.78);
+    --border: rgba(200,100,50,.2);
+    --accent: #e05c10;
+    --accent2: #cc7700;
+    --text: #2a1200;
+    --text-dim: #aa6633;
+    --glow: 0 2px 12px rgba(224,92,16,.25);
+    --canvas-bg1: #fff8f2;
+    --canvas-bg2: #fde8d0;
+    --wall-color: rgba(200,100,30,.18);
+    --ceiling-color: rgba(200,100,30,.4);
+  }
+  .theme-forest {
+    --bg: #f0fff4;
+    --bg2: #d8f5e4;
+    --panel: rgba(255,255,255,.78);
+    --border: rgba(30,160,80,.2);
+    --accent: #0a9448;
+    --accent2: #00aa66;
+    --text: #001a0d;
+    --text-dim: #448866;
+    --glow: 0 2px 12px rgba(10,148,72,.25);
+    --canvas-bg1: #edfff4;
+    --canvas-bg2: #d0f0e0;
+    --wall-color: rgba(20,140,60,.18);
+    --ceiling-color: rgba(20,140,60,.4);
+  }
+  .theme-cherry {
+    --bg: #fff0f8;
+    --bg2: #fdd8ee;
+    --panel: rgba(255,255,255,.78);
+    --border: rgba(200,50,140,.2);
+    --accent: #cc1177;
+    --accent2: #ee44aa;
+    --text: #2a001a;
+    --text-dim: #aa4488;
+    --glow: 0 2px 12px rgba(200,20,120,.25);
+    --canvas-bg1: #fff0fa;
+    --canvas-bg2: #fcd8ee;
+    --wall-color: rgba(180,40,120,.18);
+    --ceiling-color: rgba(180,40,120,.4);
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body {
+    background: linear-gradient(135deg, var(--bg) 0%, var(--bg2) 100%);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    overflow-x: hidden; transition: background .4s, color .4s;
+  }
+
+  .game-wrapper {
+    position: relative; z-index: 1;
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 10px; width: 100%; max-width: 860px;
+  }
+
+  .panel-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 11px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 2px 12px rgba(0,0,0,.07);
+  }
+  .panel-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 8px; letter-spacing: 2px;
+    color: var(--text-dim); text-transform: uppercase; margin-bottom: 6px;
+  }
+
+  /* LEFT */
+  .left-panel { display:flex; flex-direction:column; gap:8px; width:132px; flex-shrink:0; }
+  .score-value { font-family:'Orbitron',sans-serif; font-size:22px; font-weight:900; color:var(--accent); line-height:1; }
+  .best-value  { font-family:'Orbitron',sans-serif; font-size:13px; font-weight:700; color:var(--accent2); }
+  .combo-display { font-family:'Orbitron',sans-serif; font-size:20px; font-weight:900; color:var(--accent); text-align:center; min-height:26px; transition:transform .15s; }
+  .theme-btns { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+  .theme-btn {
+    padding:5px 2px; border-radius:7px;
+    border:1px solid var(--border);
+    background: var(--panel);
+    color: var(--text-dim); font-size:7px; cursor:pointer;
+    text-align:center; transition:all .2s;
+    font-family:'Space Mono',monospace; font-weight:700;
+  }
+  .theme-btn:hover,.theme-btn.active {
+    border-color:var(--accent); color:var(--accent);
+    background: rgba(255,255,255,.95);
+    box-shadow: var(--glow);
+  }
+  .sound-btn {
+    width:100%; padding:6px; border-radius:7px;
+    border:1px solid var(--border); background:var(--panel);
+    color:var(--text); font-size:10px; cursor:pointer;
+    transition:all .2s; font-family:'Space Mono',monospace;
+    box-shadow: 0 1px 4px rgba(0,0,0,.05);
+  }
+  .sound-btn:hover { border-color:var(--accent); }
+  .tip-text { font-size:8.5px; color:var(--text-dim); line-height:1.8; }
+
+  /* CENTER */
+  .game-center { flex:1; display:flex; flex-direction:column; align-items:center; gap:7px; min-width:0; }
+  .game-title {
+    font-family:'Orbitron',sans-serif; font-size:17px; font-weight:900;
+    letter-spacing:3px; color:var(--accent); text-align:center;
+    text-shadow: var(--glow);
+  }
+  #canvas-container { position:relative; cursor:crosshair; user-select:none; }
+  #gameCanvas { display:block; border-radius:10px; border:2px solid var(--border); box-shadow:0 4px 20px rgba(0,0,0,.1); }
+  #gameOver {
+    display:none; position:absolute; inset:0;
+    background:rgba(255,255,255,.9);
+    border-radius:10px; flex-direction:column;
+    align-items:center; justify-content:center;
+    gap:14px; backdrop-filter:blur(10px);
+  }
+  #gameOver.show { display:flex; }
+  .go-title { font-family:'Orbitron',sans-serif; font-size:24px; font-weight:900; color:var(--accent); }
+  .go-score  { font-family:'Orbitron',sans-serif; font-size:14px; color:var(--accent2); }
+  .restart-btn {
+    padding:9px 26px; background:var(--accent); color:#fff;
+    border:none; border-radius:9px;
+    font-family:'Orbitron',sans-serif; font-size:12px; font-weight:700;
+    cursor:pointer; letter-spacing:2px; transition:all .2s; box-shadow:var(--glow);
+  }
+  .restart-btn:hover { transform:scale(1.06); }
+  .merge-popup {
+    position:absolute; pointer-events:none;
+    font-family:'Orbitron',sans-serif; font-weight:700; font-size:12px;
+    text-shadow:0 0 8px currentColor;
+    animation:floatUp .9s ease-out forwards; z-index:10; transform:translateX(-50%);
+  }
+  @keyframes floatUp {
+    0%   { opacity:1; transform:translateX(-50%) translateY(0) scale(1); }
+    100% { opacity:0; transform:translateX(-50%) translateY(-50px) scale(1.3); }
+  }
+
+  /* RIGHT */
+  .right-panel { display:flex; flex-direction:column; gap:8px; width:148px; flex-shrink:0; }
+  .next-box { display:flex; flex-direction:column; align-items:center; gap:5px; }
+  .next-name { font-family:'Orbitron',sans-serif; font-size:9px; color:var(--accent); letter-spacing:1px; }
+  .evo-chain { display:flex; flex-direction:column; }
+  .evo-item { display:flex; align-items:center; gap:6px; padding:3px 5px; border-radius:7px; transition:all .3s; }
+  .evo-item.unlocked { background:rgba(80,70,229,.07); }
+  .evo-item.current-next { background:rgba(80,70,229,.15); border:1px solid rgba(80,70,229,.35); }
+  .evo-canvas-wrap { width:26px; height:26px; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+  .evo-info { flex:1; min-width:0; }
+  .evo-name { font-size:9px; color:var(--text); font-weight:700; line-height:1.2; font-family:'Orbitron',sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .evo-item:not(.unlocked) .evo-name { color:var(--text-dim); }
+  .evo-pts { font-size:7.5px; color:var(--accent); font-family:'Orbitron',sans-serif; }
+  .evo-arrow { text-align:center; font-size:7px; color:var(--text-dim); line-height:1; opacity:.35; }
+
+  /* 数列ラベル */
+  .series-label {
+    font-family:'Orbitron',sans-serif; font-size:8px; font-weight:700;
+    color:var(--accent2); letter-spacing:1px; text-align:center;
+    margin-top:2px;
+  }
+</style>
+</head>
+<body>
+<div class="game-wrapper">
+  <!-- LEFT -->
+  <div class="left-panel">
+    <div class="panel-box"><div class="panel-label">SCORE</div><div class="score-value" id="scoreDisplay">0</div></div>
+    <div class="panel-box"><div class="panel-label">BEST</div><div class="best-value" id="bestDisplay">0</div></div>
+    <div class="panel-box"><div class="panel-label">COMBO</div><div class="combo-display" id="comboDisplay"></div></div>
+    <div class="panel-box">
+      <div class="panel-label">THEME</div>
+      <div class="theme-btns">
+        <button class="theme-btn active" onclick="setTheme('',this)">☁ SKY</button>
+        <button class="theme-btn" onclick="setTheme('sunset',this)">🌅 SUNSET</button>
+        <button class="theme-btn" onclick="setTheme('forest',this)">🌿 FOREST</button>
+        <button class="theme-btn" onclick="setTheme('cherry',this)">🌸 CHERRY</button>
+      </div>
+    </div>
+    <button class="sound-btn" id="soundBtn" onclick="toggleSound()">🔊 SOUND ON</button>
+    <div class="panel-box"><div class="panel-label">HOW TO PLAY</div><div class="tip-text">クリックでボールを落とす<br><br>同じ数字が合体→2倍！<br><br>1024を目指そう🎯</div></div>
+  </div>
+
+  <!-- CENTER -->
+  <div class="game-center">
+    <div class="game-title">🔢 NUMBER 1024</div>
+    <div id="canvas-container">
+      <canvas id="gameCanvas"></canvas>
+      <div id="gameOver">
+        <div class="go-title">GAME OVER</div>
+        <div class="go-score" id="goScore"></div>
+        <button class="restart-btn" onclick="restartGame()">RESTART</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right-panel">
+    <div class="panel-box">
+      <div class="panel-label">NEXT</div>
+      <div class="next-box">
+        <canvas id="nextBigCanvas" width="72" height="72"></canvas>
+        <div class="next-name" id="nextName">—</div>
+      </div>
+    </div>
+    <div class="panel-box" style="flex:1;overflow-y:auto;">
+      <div class="panel-label">MERGE ORDER</div>
+      <div class="evo-chain" id="evoChain"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =============================================
+// BALLS: 2の累乗 1→2→4→…→1024 (11個)
+// =============================================
+const PALETTE = [
+  {bg:['#ff6b6b','#cc1a1a'],text:'#fff'},
+  {bg:['#ff9f43','#cc5500'],text:'#fff'},
+  {bg:['#ffd32a','#aa8800'],text:'#333'},
+  {bg:['#0be881','#007744'],text:'#fff'},
+  {bg:['#00d2d3','#006688'],text:'#fff'},
+  {bg:['#48dbfb','#0077aa'],text:'#fff'},
+  {bg:['#a29bfe','#4433cc'],text:'#fff'},
+  {bg:['#fd79a8','#bb1166'],text:'#fff'},
+  {bg:['#6c5ce7','#3a1faa'],text:'#fff'},
+  {bg:['#00b894','#006644'],text:'#fff'},
+  {bg:['#fdcb6e','#cc7700'],text:'#333'},
+];
+const BALL_VALUES = [1,2,4,8,16,32,64,128,256,512,1024];
+const R_MIN=14, R_MAX=67, N=BALL_VALUES.length;
+const PLANETS = BALL_VALUES.map((v,i)=>({
+  name: String(v),
+  r: Math.round(R_MIN+(R_MAX-R_MIN)*i/(N-1)),
+  pts: v,
+  color: PALETTE[i].bg[0],
+  colorIdx: i,
+}));
+
+// =============================================
+// MATTER.JS
+// =============================================
+const{Engine,Runner,Bodies,Body,Events,Composite}=Matter;
+const CANVAS_W=270,CANVAS_H=430,WALL_T=18,DROP_Y=28,CEILING_Y=60;
+const engine=Engine.create({gravity:{y:1.6}});
+const world=engine.world;
+Runner.run(Runner.create(),engine);
+
+(function buildWalls(){
+  const o={isStatic:true,label:'wall',render:{fillStyle:'transparent'}};
+  Composite.add(world,[
+    Bodies.rectangle(CANVAS_W/2,CANVAS_H+WALL_T/2,CANVAS_W+WALL_T*2,WALL_T,o),
+    Bodies.rectangle(-WALL_T/2,(CANVAS_H+CEILING_Y)/2,WALL_T,(CANVAS_H-CEILING_Y)*2,o),
+    Bodies.rectangle(CANVAS_W+WALL_T/2,(CANVAS_H+CEILING_Y)/2,WALL_T,(CANVAS_H-CEILING_Y)*2,o),
+  ]);
+})();
+
+// =============================================
+// STATE
+// =============================================
+let score=0, best=parseInt(localStorage.getItem('numMergeBest')||'0');
+let currentIdx=0, nextIdx=0, canDrop=true, gameOver=false, soundOn=true;
+let comboCount=0, comboTimer=null, mouseX=CANVAS_W/2, audioCtx=null;
+const merging=new Set();
+const explosions=[];
+let unlockedPlanets=new Set([0]);
+
+// =============================================
+// DRAW BALL
+// =============================================
+function drawBall(ctx, x, y, idx){
+  const p = PLANETS[idx];
+  const ci = p.colorIdx;
+  const [c1,c2] = PALETTE[ci].bg;
+  const r = p.r;
+
+  // グロー
+  const glow=ctx.createRadialGradient(x,y,r*.5,x,y,r*1.5);
+  glow.addColorStop(0,c1+'44'); glow.addColorStop(1,'transparent');
+  ctx.beginPath();ctx.arc(x,y,r*1.5,0,Math.PI*2);ctx.fillStyle=glow;ctx.fill();
+
+  // 本体
+  const grad=ctx.createRadialGradient(x-r*.3,y-r*.3,r*.05,x,y,r);
+  grad.addColorStop(0,c1); grad.addColorStop(1,c2);
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=grad;ctx.fill();
+
+  // リム
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.strokeStyle=c1+'bb';ctx.lineWidth=1.5;ctx.stroke();
+
+  // シャイン
+  const sh=ctx.createRadialGradient(x-r*.32,y-r*.32,0,x-r*.15,y-r*.15,r*.6);
+  sh.addColorStop(0,'rgba(255,255,255,.6)');sh.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=sh;ctx.fill();
+
+  // 数字ラベル
+  const label = p.name;
+  const fs = label.length<=2?r*.88:label.length===3?r*.65:label.length===4?r*.52:r*.42;
+  ctx.font=`900 ${Math.max(7,fs)}px 'Orbitron',sans-serif`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillText(label,x+1,y+1.5);
+  ctx.fillStyle=PALETTE[ci].text; ctx.fillText(label,x,y);
+}
+
+// =============================================
+// CANVAS / RENDER
+// =============================================
+const gameCanvas=document.getElementById('gameCanvas');
+gameCanvas.width=CANVAS_W; gameCanvas.height=CANVAS_H;
+const gctx=gameCanvas.getContext('2d');
+
+// Cache
+let planetCache=[];
+function buildCache(){
+  planetCache = PLANETS.map((p,i)=>{
+    const sz=(p.r+22)*2;
+    const oc=document.createElement('canvas');oc.width=oc.height=sz;
+    const cx=sz/2,cy=sz/2;
+    drawBall(oc.getContext('2d'),cx,cy,i);
+    return{canvas:oc,cx,cy};
+  });
+}
+buildCache();
+
+function clampX(x,r){return Math.max(r+4,Math.min(CANVAS_W-r-4,x));}
+
+function getCSSVar(name){
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function drawGame(){
+  gctx.clearRect(0,0,CANVAS_W,CANVAS_H);
+
+  // 背景（明るい）
+  const bg=gctx.createLinearGradient(0,0,0,CANVAS_H);
+  bg.addColorStop(0,getCSSVar('--canvas-bg1')||'#eef1fc');
+  bg.addColorStop(1,getCSSVar('--canvas-bg2')||'#dde4f8');
+  gctx.fillStyle=bg; gctx.fillRect(0,0,CANVAS_W,CANVAS_H);
+
+  // 薄いグリッド
+  gctx.fillStyle='rgba(100,120,200,.06)';
+  for(let gx=20;gx<CANVAS_W;gx+=28)
+    for(let gy=70;gy<CANVAS_H;gy+=28){
+      gctx.beginPath();gctx.arc(gx,gy,1.2,0,Math.PI*2);gctx.fill();
+    }
+
+  // ドロップエリア上部（薄いグラデ）
+  const dropGrad=gctx.createLinearGradient(0,0,0,CEILING_Y);
+  dropGrad.addColorStop(0,'rgba(255,255,255,0)');
+  dropGrad.addColorStop(1,'rgba(200,210,255,.12)');
+  gctx.fillStyle=dropGrad; gctx.fillRect(0,0,CANVAS_W,CEILING_Y);
+
+  // 天井点線
+  gctx.strokeStyle=getCSSVar('--ceiling-color')||'rgba(80,100,220,.4)';
+  gctx.setLineDash([5,5]); gctx.lineWidth=1.5;
+  gctx.beginPath();gctx.moveTo(0,CEILING_Y);gctx.lineTo(CANVAS_W,CEILING_Y);gctx.stroke();
+  gctx.setLineDash([]);
+
+  // 壁
+  const wc=getCSSVar('--wall-color')||'rgba(80,100,200,.18)';
+  gctx.fillStyle=wc;
+  gctx.fillRect(0,CEILING_Y,3,CANVAS_H-CEILING_Y);
+  gctx.fillRect(CANVAS_W-3,CEILING_Y,3,CANVAS_H-CEILING_Y);
+  gctx.fillRect(0,CANVAS_H-3,CANVAS_W,3);
+
+  // ドロップガイド
+  if(canDrop&&!gameOver){
+    const p=PLANETS[currentIdx];
+    const px=clampX(mouseX,p.r);
+    gctx.strokeStyle='rgba(0,0,0,.07)';
+    gctx.setLineDash([3,6]); gctx.lineWidth=1;
+    gctx.beginPath();gctx.moveTo(px,CEILING_Y);gctx.lineTo(px,CANVAS_H);gctx.stroke();
+    gctx.setLineDash([]);
+    gctx.save();gctx.globalAlpha=.35;drawBall(gctx,px,DROP_Y,currentIdx);gctx.restore();
+  }
+
+  // ボール本体
+  for(const b of Composite.allBodies(world)){
+    if(b.label==='wall'||b.planetIdx===undefined) continue;
+    gctx.save();gctx.translate(b.position.x,b.position.y);gctx.rotate(b.angle);
+    const c=planetCache[b.planetIdx];
+    if(c) gctx.drawImage(c.canvas,-c.cx,-c.cy);
+    gctx.restore();
+  }
+
+  // 爆発エフェクト
+  for(let i=explosions.length-1;i>=0;i--){
+    const e=explosions[i];
+    const prog=e.t/e.maxT;
+    const alpha=Math.max(0,1-prog);
+
+    if(prog<0.15){
+      const flashA=(0.15-prog)/0.15*0.5;
+      gctx.fillStyle=`rgba(255,240,180,${flashA})`;
+      gctx.fillRect(0,0,CANVAS_W,CANVAS_H);
+    }
+    for(let w=0;w<3;w++){
+      const delay=w*0.12;
+      const wp=Math.max(0,Math.min(1,(prog-delay)/(1-delay)));
+      if(wp<=0) continue;
+      const wr=e.r*(1+wp*5+w*1.2);
+      const wa=Math.max(0,(1-wp)*0.9);
+      gctx.beginPath();gctx.arc(e.x,e.y,wr,0,Math.PI*2);
+      gctx.strokeStyle=`rgba(255,${200-w*40},${50-w*20},${wa})`;
+      gctx.lineWidth=Math.max(0.5,(1-wp)*(6-w*1.5)); gctx.stroke();
+    }
+    if(prog<0.45){
+      const coreR=e.r*(1.2-prog*2.2);
+      if(coreR>0){
+        const cg=gctx.createRadialGradient(e.x,e.y,0,e.x,e.y,coreR);
+        cg.addColorStop(0,`rgba(255,255,240,${alpha})`);
+        cg.addColorStop(.4,`rgba(255,220,80,${alpha*.9})`);
+        cg.addColorStop(1,'rgba(255,80,0,0)');
+        gctx.beginPath();gctx.arc(e.x,e.y,coreR,0,Math.PI*2);gctx.fillStyle=cg;gctx.fill();
+      }
+    }
+    const cloudR=e.r*(0.5+prog*4.5);
+    const cloudG=gctx.createRadialGradient(e.x,e.y,0,e.x,e.y,cloudR);
+    cloudG.addColorStop(0,`rgba(255,160,20,${alpha*.35})`);
+    cloudG.addColorStop(.5,`rgba(220,80,10,${alpha*.2})`);
+    cloudG.addColorStop(1,'rgba(80,20,0,0)');
+    gctx.beginPath();gctx.arc(e.x,e.y,cloudR,0,Math.PI*2);gctx.fillStyle=cloudG;gctx.fill();
+    for(let j=0;j<16;j++){
+      const a=j/16*Math.PI*2+prog*.5;
+      const r1=e.r*(.3+prog*1.5), r2=e.r*(.8+prog*(3+Math.sin(j*2.1)*1.5));
+      gctx.beginPath();gctx.moveTo(e.x+Math.cos(a)*r1,e.y+Math.sin(a)*r1);
+      gctx.lineTo(e.x+Math.cos(a)*r2,e.y+Math.sin(a)*r2);
+      gctx.strokeStyle=`rgba(255,${180+j*4},0,${alpha*(.5+.5*Math.sin(j*1.7))})`;
+      gctx.lineWidth=2.5*(1-prog)+.5; gctx.stroke();
+    }
+    for(const p of e.particles){
+      p.x+=p.vx; p.y+=p.vy; p.vy+=0.18; p.life-=1; p.vx*=.97;
+      if(p.life<=0) continue;
+      const pa=p.life/p.maxLife, pr=p.r*pa;
+      const pg=gctx.createRadialGradient(p.x,p.y,0,p.x,p.y,pr);
+      pg.addColorStop(0,`rgba(255,240,100,${pa})`); pg.addColorStop(1,'rgba(255,80,0,0)');
+      gctx.beginPath();gctx.arc(p.x,p.y,Math.max(.5,pr),0,Math.PI*2);gctx.fillStyle=pg;gctx.fill();
+    }
+    e.particles=e.particles.filter(p=>p.life>0);
+    e.t++;
+    if(e.t>=e.maxT&&e.particles.length===0) explosions.splice(i,1);
+  }
+}
+
+(function loop(){requestAnimationFrame(loop);drawGame();})();
+
+// =============================================
+// COLLISION
+// =============================================
+Events.on(engine,'collisionStart',ev=>{
+  for(const{bodyA,bodyB} of ev.pairs){
+    if(bodyA.label==='wall'||bodyB.label==='wall') continue;
+    if(bodyA.planetIdx===undefined||bodyB.planetIdx===undefined) continue;
+    if(bodyA.planetIdx!==bodyB.planetIdx) continue;
+    const idx=bodyA.planetIdx;
+    const key=[bodyA.id,bodyB.id].sort().join('-');
+    if(merging.has(key)) continue;
+    merging.add(key);
+
+    // 最大ボール×2 → 消滅＋爆発
+    if(idx===PLANETS.length-1){
+      setTimeout(()=>{
+        if(!Composite.get(world,bodyA.id,'body')||!Composite.get(world,bodyB.id,'body')){merging.delete(key);return;}
+        const mx=(bodyA.position.x+bodyB.position.x)/2, my=(bodyA.position.y+bodyB.position.y)/2;
+        Composite.remove(world,bodyA); Composite.remove(world,bodyB);
+        merging.delete(key);
+        addScore(PLANETS[idx].pts*5);
+        const maxVal=PLANETS[idx].rawName||PLANETS[idx].name;
+        showMergePopup(mx,my,`${maxVal}×2!`,'#ff8800');
+        const sunR=PLANETS[idx].r;
+        const particles=Array.from({length:60},()=>{
+          const a=Math.random()*Math.PI*2, spd=2+Math.random()*8;
+          return{x:mx,y:my,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd-2,r:2+Math.random()*5,life:30+Math.random()*40,maxLife:70};
+        });
+        explosions.push({x:mx,y:my,t:0,maxT:55,r:sunR,particles});
+        playMergeSound(idx);
+        setTimeout(()=>tone(80,'sawtooth',.6,.4),0);
+        setTimeout(()=>tone(120,'sawtooth',.5,.35),60);
+        setTimeout(()=>tone(55,'sine',.8,.5),100);
+        setTimeout(()=>tone(200,'sine',.3,.2),200);
+      },55);
+      continue;
+    }
+
+    // 通常合体
+    setTimeout(()=>{
+      if(!Composite.get(world,bodyA.id,'body')||!Composite.get(world,bodyB.id,'body')){merging.delete(key);return;}
+      const mx=(bodyA.position.x+bodyB.position.x)/2, my=(bodyA.position.y+bodyB.position.y)/2;
+      const vx=(bodyA.velocity.x+bodyB.velocity.x)/2, vy=(bodyA.velocity.y+bodyB.velocity.y)/2;
+      Composite.remove(world,bodyA); Composite.remove(world,bodyB);
+      const ni=idx+1, np=PLANETS[ni];
+      const nb=Bodies.circle(mx,my,np.r,{restitution:.28,friction:.5,frictionAir:.011,label:'planet'});
+      nb.planetIdx=ni; Body.setVelocity(nb,{x:vx,y:vy}); Composite.add(world,nb);
+      merging.delete(key);
+      comboCount++;
+      if(comboTimer) clearTimeout(comboTimer);
+      comboTimer=setTimeout(()=>{comboCount=0;document.getElementById('comboDisplay').textContent='';},1600);
+      const bonus=comboCount>1?comboCount:1;
+      addScore(np.pts*bonus);
+      unlockedPlanets.add(ni); updateEvoChain();
+      showMergePopup(mx,my,`+${Math.min(np.pts*bonus,99999)}`,np.color);
+      playMergeSound(ni);
+      if(comboCount>1){
+        const cd=document.getElementById('comboDisplay');
+        cd.textContent=`×${comboCount}`; cd.style.transform='scale(1.25)';
+        setTimeout(()=>cd.style.transform='scale(1)',160);
+      }
+    },55);
+  }
+});
+
+// =============================================
+// GAME LOGIC
+// =============================================
+function dropPlanet(x){
+  if(!canDrop||gameOver) return;
+  canDrop=false;
+  const p=PLANETS[currentIdx];
+  const nb=Bodies.circle(clampX(x,p.r),DROP_Y,p.r,{restitution:.28,friction:.5,frictionAir:.011,label:'planet'});
+  nb.planetIdx=currentIdx; Composite.add(world,nb);
+  playDropSound();
+  currentIdx=nextIdx; nextIdx=Math.floor(Math.random()*Math.min(4,PLANETS.length));
+  drawNextPreview(); updateEvoChain();
+  setTimeout(()=>{canDrop=true;checkGameOver();},500);
+}
+
+function checkGameOver(){
+  for(const b of Composite.allBodies(world)){
+    if(b.label!=='planet') continue;
+    if(b.position.y-PLANETS[b.planetIdx].r<CEILING_Y-20&&b.speed<0.6){triggerGameOver();return;}
+  }
+}
+function triggerGameOver(){
+  gameOver=true; canDrop=false;
+  document.getElementById('goScore').textContent=`SCORE: ${score.toLocaleString()}`;
+  document.getElementById('gameOver').classList.add('show');
+  playGameOverSound();
+}
+function restartGame(){
+  Composite.allBodies(world).filter(b=>!b.isStatic).forEach(b=>Composite.remove(world,b));
+  score=0; gameOver=false; canDrop=true; comboCount=0;
+  unlockedPlanets=new Set([0]); merging.clear(); explosions.length=0;
+  currentIdx=Math.floor(Math.random()*3); nextIdx=Math.floor(Math.random()*3);
+  document.getElementById('scoreDisplay').textContent='0';
+  document.getElementById('comboDisplay').textContent='';
+  document.getElementById('gameOver').classList.remove('show');
+  updateEvoChain(); drawNextPreview();
+}
+function addScore(pts){
+  score+=pts;
+  document.getElementById('scoreDisplay').textContent=score.toLocaleString();
+  if(score>best){best=score;localStorage.setItem('numMergeBest',best);document.getElementById('bestDisplay').textContent=best.toLocaleString();}
+}
+
+// =============================================
+// THEME SWITCHER
+// =============================================
+function setTheme(t, btn){
+  document.body.className = t ? `theme-${t}` : '';
+  document.querySelectorAll('.theme-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// =============================================
+// NEXT PREVIEW
+// =============================================
+const nbc=document.getElementById('nextBigCanvas'), nctx=nbc.getContext('2d');
+function drawNextPreview(){
+  nctx.clearRect(0,0,72,72);
+  const scale=Math.min(1,26/PLANETS[nextIdx].r);
+  nctx.save();nctx.translate(36,36);nctx.scale(scale,scale);
+  drawBall(nctx,0,0,nextIdx);
+  nctx.restore();
+  document.getElementById('nextName').textContent=PLANETS[nextIdx].name;
+}
+
+// =============================================
+// EVOLUTION CHAIN
+// =============================================
+let thumbCanvases=[];
+function buildThumbCanvases(){
+  thumbCanvases=PLANETS.map((_,i)=>{
+    const tc=document.createElement('canvas');tc.width=tc.height=26;
+    const tctx=tc.getContext('2d');
+    const scale=Math.min(1,10/PLANETS[i].r);
+    tctx.save();tctx.translate(13,13);tctx.scale(scale,scale);
+    drawBall(tctx,0,0,i);
+    tctx.restore();
+    return tc;
+  });
+}
+buildThumbCanvases();
+
+function updateEvoChain(){
+  const chain=document.getElementById('evoChain');chain.innerHTML='';
+  PLANETS.forEach((_,i)=>{
+    if(i>0){const arr=document.createElement('div');arr.className='evo-arrow';arr.textContent='▼';chain.appendChild(arr);}
+    const item=document.createElement('div');
+    item.className='evo-item'+(unlockedPlanets.has(i)?' unlocked':'')+(i===nextIdx?' current-next':'');
+    const wrap=document.createElement('div');wrap.className='evo-canvas-wrap';wrap.appendChild(thumbCanvases[i]);
+    const info=document.createElement('div');info.className='evo-info';
+    info.innerHTML=`<div class="evo-name">${PLANETS[i].name}</div><div class="evo-pts">+${Math.min(PLANETS[i].pts,99999)}</div>`;
+    item.appendChild(wrap);item.appendChild(info);chain.appendChild(item);
+  });
+}
+
+// =============================================
+// MERGE POPUP
+// =============================================
+function showMergePopup(x,y,text,color){
+  const c=document.getElementById('canvas-container');
+  const el=document.createElement('div');el.className='merge-popup';
+  el.style.left=x+'px';el.style.top=y+'px';el.style.color=color;el.textContent=text;
+  c.appendChild(el);setTimeout(()=>el.remove(),900);
+}
+
+// =============================================
+// SOUND
+// =============================================
+function getACtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function tone(freq,type,dur,gain=.2){
+  if(!soundOn)return;
+  try{const ac=getACtx(),o=ac.createOscillator(),g=ac.createGain();
+    o.type=type;o.frequency.value=freq;
+    g.gain.setValueAtTime(gain,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);
+    o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+dur);}catch(e){}
+}
+function playDropSound(){tone(480,'sine',.08,.1);}
+function playMergeSound(i){const f=[262,294,330,370,415,466,523,587,659,740,880][i]||880;tone(f,'sine',.35,.22);setTimeout(()=>tone(f*1.5,'sine',.2,.1),80);}
+function playGameOverSound(){tone(200,'sawtooth',.5,.2);setTimeout(()=>tone(160,'sawtooth',.5,.2),280);setTimeout(()=>tone(120,'sawtooth',.8,.2),560);}
+function toggleSound(){soundOn=!soundOn;document.getElementById('soundBtn').textContent=soundOn?'🔊 SOUND ON':'🔇 SOUND OFF';}
+
+// =============================================
+// INPUT
+// =============================================
+gameCanvas.addEventListener('mousemove',e=>{const r=gameCanvas.getBoundingClientRect();mouseX=e.clientX-r.left;});
+gameCanvas.addEventListener('click',e=>{
+  if(!audioCtx)try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}
+  const r=gameCanvas.getBoundingClientRect();dropPlanet(e.clientX-r.left);
+});
+gameCanvas.addEventListener('touchstart',e=>{e.preventDefault();const r=gameCanvas.getBoundingClientRect();mouseX=e.touches[0].clientX-r.left;dropPlanet(mouseX);},{passive:false});
+gameCanvas.addEventListener('touchmove',e=>{e.preventDefault();const r=gameCanvas.getBoundingClientRect();mouseX=e.touches[0].clientX-r.left;},{passive:false});
+
+// =============================================
+// INIT
+// =============================================
+currentIdx=Math.floor(Math.random()*3); nextIdx=Math.floor(Math.random()*3);
+document.getElementById('bestDisplay').textContent=best.toLocaleString();
+drawNextPreview(); updateEvoChain();
+</script>
+</body>
+</html>
